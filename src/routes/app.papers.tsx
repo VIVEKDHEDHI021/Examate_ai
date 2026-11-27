@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { previousPapers as seed } from "@/data/placeholder";
+import { useRecallStore } from "@/data/recall-store";
 
 export const Route = createFileRoute("/app/papers")({
   head: () => ({
@@ -37,8 +38,27 @@ const placeholderPanels = [
 ];
 
 function PapersPage() {
-  const [papers, setPapers] = useState(seed);
+  const store = useRecallStore();
   const [analyzing, setAnalyzing] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const displayPapers = store.papers.length > 0 ? store.papers : seed;
+
+  const handleUploadPaperFiles = async (files: File[]) => {
+    if (files.length === 0) return;
+    setIsUploading(true);
+    const chosenSubjId = store.subjects.length > 0 ? store.subjects[0].id : "subj-ai";
+
+    for (const file of files) {
+      try {
+        await store.uploadDocumentAsync(file, chosenSubjId, null, "PreviousPaper");
+        toast.success(`Uploaded question paper "${file.name}"`);
+      } catch (err: any) {
+        toast.error(err.message || `Failed to upload ${file.name}`);
+      }
+    }
+    setIsUploading(false);
+  };
 
   return (
     <>
@@ -50,7 +70,7 @@ function PapersPage() {
           <>
             <Button
               className="rounded-none"
-              disabled={analyzing || papers.length === 0}
+              disabled={analyzing || displayPapers.length === 0}
               onClick={() => {
                 setAnalyzing(true);
                 setTimeout(() => {
@@ -74,9 +94,10 @@ function PapersPage() {
       <UploadDropzone
         label="Upload previous year question papers"
         hint="PDF · DOCX · JPG · PNG — Add several years at once to strengthen repetition detection."
+        onFiles={handleUploadPaperFiles}
       />
 
-      {papers.length === 0 ? (
+      {displayPapers.length === 0 ? (
         <EmptyState
           icon={FileStack}
           title="No question papers uploaded"
@@ -84,7 +105,7 @@ function PapersPage() {
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {papers.map((p, i) => (
+          {displayPapers.map((p, i) => (
             <Card
               key={p.id}
               className="animate-fade-in-up rounded-2xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-0.5"
@@ -102,10 +123,10 @@ function PapersPage() {
                     </p>
                   </div>
                   <Badge
-                    variant={p.status === "analyzed" ? "secondary" : "outline"}
+                    variant={(p as any).status === "analyzed" ? "secondary" : "outline"}
                     className="shrink-0 rounded-sm text-[11px]"
                   >
-                    {p.status === "analyzed" ? "Analyzed" : "Pending"}
+                    {(p as any).status === "analyzed" ? "Analyzed" : "Ready"}
                   </Badge>
                 </div>
                 <div className="mt-4 flex items-center justify-between rounded-xl bg-muted/40 border border-border px-3.5 py-2.5 text-xs text-muted-foreground">
@@ -122,7 +143,7 @@ function PapersPage() {
                     aria-label={`Delete ${p.name}`}
                     className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => {
-                      setPapers((prev) => prev.filter((x) => x.id !== p.id));
+                      store.deletePaper(p.id);
                       toast.success("Removed from the list");
                     }}
                   >

@@ -99,7 +99,7 @@ export class ChatService {
     });
 
     // Safely attempt to persist assistant response in DB
-    let messageId = crypto.randomUUID();
+    let messageId: string = crypto.randomUUID();
     let createdAt = new Date().toISOString();
     try {
       const assistantMessage = await prisma.aIMessage.create({

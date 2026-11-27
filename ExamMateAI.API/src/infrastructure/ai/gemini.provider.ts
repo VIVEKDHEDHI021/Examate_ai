@@ -479,11 +479,11 @@ Output ONLY a JSON array of objects matching this schema:
 
     const modelsToTry = Array.from(
       new Set([
-        this.model || config.ai.geminiModel || 'gemini-3.5-flash-lite',
-        'gemini-3.5-flash-lite',
-        'gemini-3.5-flash',
-        'gemini-3.1-flash-lite',
-        'gemini-flash-latest',
+        this.model || config.ai.geminiModel || 'gemini-1.5-flash',
+        'gemini-1.5-flash',
+        'gemini-2.0-flash',
+        'gemini-2.5-flash',
+        'gemini-1.5-pro',
       ])
     );
 
@@ -512,7 +512,10 @@ Output ONLY a JSON array of objects matching this schema:
         try {
           const res = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': this.apiKey,
+            },
             body: JSON.stringify(payload),
           });
 

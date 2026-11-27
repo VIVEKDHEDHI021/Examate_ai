@@ -48,8 +48,10 @@ export interface AppConfig {
 }
 
 const getCorsOrigins = (originStr?: string): string[] => {
-  if (!originStr) return ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:5137', 'http://localhost:8080'];
-  return originStr.split(',').map((o) => o.trim()).filter(Boolean);
+  if (!originStr) return ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:5137', 'http://localhost:8080', 'http://localhost:8081'];
+  const origins = originStr.split(',').map((o) => o.trim()).filter(Boolean);
+  if (!origins.includes('http://localhost:8081')) origins.push('http://localhost:8081');
+  return origins;
 };
 
 const providerEnv = process.env.AI_PROVIDER?.toLowerCase();
@@ -59,7 +61,7 @@ export const config: AppConfig = {
   port: parseInt(process.env.PORT || '5137', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
   corsOrigin: getCorsOrigins(process.env.CORS_ORIGIN || process.env.FRONTEND_URL),
-  databaseUrl: process.env.DATABASE_URL || '',
+  databaseUrl: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/exammate?schema=public',
   jwt: {
     secret: process.env.JWT_SECRET || 'ExamMateAI_Super_Secret_Key_For_JWT_Authentication_2026_Minimum_256_Bits!',
     expiresIn: process.env.JWT_EXPIRES_IN || '2h',

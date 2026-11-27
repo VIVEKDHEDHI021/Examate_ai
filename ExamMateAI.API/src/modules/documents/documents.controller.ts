@@ -1,15 +1,22 @@
 import { NextFunction, Request, Response } from 'express';
 import { ApiResponseHelper } from '../../common/ApiResponse.js';
 import { BadRequestError } from '../../common/errors.js';
-import { prisma } from '../../infrastructure/database/prisma.js';
+import { isDatabaseConnected, prisma } from '../../infrastructure/database/prisma.js';
 import { documentsService } from './documents.service.js';
 
 async function resolveUserId(req: Request): Promise<string> {
   if (req.user?.id) return req.user.id;
-  const student = await prisma.user.findFirst({ where: { role: 'Student' } });
-  if (student) return student.id;
-  const firstUser = await prisma.user.findFirst();
-  return firstUser ? firstUser.id : 'demo-student';
+  if (isDatabaseConnected) {
+    try {
+      const student = await prisma.user.findFirst({ where: { role: 'Student' } });
+      if (student) return student.id;
+      const firstUser = await prisma.user.findFirst();
+      if (firstUser) return firstUser.id;
+    } catch {
+      // Fall through to demo user
+    }
+  }
+  return 'demo-student';
 }
 
 export class DocumentsController {

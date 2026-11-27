@@ -218,14 +218,23 @@ export function LibraryPage() {
       toast.error("Please select a Subject");
       return;
     }
-    if (!selectedChapterId) {
-      toast.error("Please select a Chapter / Unit");
-      return;
+
+    let finalChapterId = selectedChapterId;
+    if (!finalChapterId && availableChapters.length > 0) {
+      finalChapterId = availableChapters[0].id;
+    }
+    if (!finalChapterId) {
+      try {
+        const autoChap = await store.createChapterAsync(selectedSubjectId, "01", "General / Unit 1");
+        finalChapterId = autoChap.id;
+      } catch {
+        // Continue
+      }
     }
 
     const fileToUpload = pendingFile;
     const chosenSubject = store.subjects.find((s) => s.id === selectedSubjectId);
-    const chosenChapter = store.chapters.find((c) => c.id === selectedChapterId);
+    const chosenChapter = store.chapters.find((c) => c.id === finalChapterId);
 
     // Close configuration modal & open restrained processing modal
     setPendingFile(null);
@@ -235,12 +244,12 @@ export function LibraryPage() {
       const doc = await store.uploadDocumentAsync(
         fileToUpload,
         selectedSubjectId,
-        selectedChapterId,
+        finalChapterId,
         "StudyMaterial"
       );
 
       setIsProcessing(false);
-      toast.success(`Uploaded ${doc?.originalName || fileToUpload.name} under ${chosenSubject?.name || "Subject"} → ${chosenChapter?.name || "Chapter"}`);
+      toast.success(`Uploaded ${doc?.originalName || fileToUpload.name} under ${chosenSubject?.name || "Subject"} → ${chosenChapter?.name || "Unit 01"}`);
       if (chosenSubject?.name) {
         setSelectedSubject(chosenSubject.name);
       }
@@ -659,7 +668,7 @@ export function LibraryPage() {
                 <Button
                   type="button"
                   className="rounded-none text-xs uppercase tracking-wider font-semibold px-6 bg-secondary text-secondary-foreground hover:bg-secondary/90"
-                  disabled={!selectedSubjectId || !selectedChapterId}
+                  disabled={!selectedSubjectId}
                   onClick={handleConfirmUpload}
                 >
                   Upload Material
